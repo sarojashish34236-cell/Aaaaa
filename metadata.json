@@ -1,0 +1,6 @@
+{
+  "name": "MYRA AI Assistant",
+  "description": "Futuristic Gemini Live voice assistant with real-time two-way voice conversation, 8 voices, 3 personalities, phone commands, prime contacts, floating orb, and call management.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
