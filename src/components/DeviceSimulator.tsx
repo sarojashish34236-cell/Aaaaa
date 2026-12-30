@@ -25,10 +25,12 @@ import {
   HandMetal,
   Send,
   Radio,
-  Zap
+  Zap,
+  MapPin
 } from 'lucide-react';
 import { DeviceState, PrimeContact, PersonalityId, VoiceId } from '../types';
 import { MobileDeviceSettings } from './MobileDeviceSettings';
+import { GoogleMapsApp } from './GoogleMapsApp';
 
 interface DeviceSimulatorProps {
   deviceState: DeviceState;
@@ -47,6 +49,10 @@ interface DeviceSimulatorProps {
   onToggleAccessibility?: () => void;
   isFloatingOrbEnabled?: boolean;
   onToggleFloatingOrb?: () => void;
+  mapsQuery?: string;
+  mapsMode?: 'search' | 'directions';
+  onExpandMaps?: () => void;
+  onClearMapsQuery?: () => void;
 }
 
 export const DeviceSimulator: React.FC<DeviceSimulatorProps> = ({
@@ -66,6 +72,10 @@ export const DeviceSimulator: React.FC<DeviceSimulatorProps> = ({
   onToggleAccessibility,
   isFloatingOrbEnabled = false,
   onToggleFloatingOrb,
+  mapsQuery,
+  mapsMode = 'search',
+  onExpandMaps,
+  onClearMapsQuery,
 }) => {
   const [currentTime, setCurrentTime] = useState('12:59');
   const [callDuration, setCallDuration] = useState(0);
@@ -403,6 +413,36 @@ export const DeviceSimulator: React.FC<DeviceSimulatorProps> = ({
                 onTriggerSimulatedVoice={onTriggerSimulatedVoice}
                 onClose={handleCloseApp}
               />
+            ) : deviceState.openApp.toLowerCase().includes('map') ? (
+              <div className="flex-1 flex flex-col bg-[#0F101E] z-30 min-h-0">
+                <div className="px-4 py-2 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleCloseApp}
+                      className="p-1 rounded-md text-slate-400 hover:text-white bg-slate-800/80"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                    <span className="font-semibold text-xs text-white">Google Maps</span>
+                  </div>
+                  <button
+                    onClick={handleCloseApp}
+                    className="p-1 rounded-md text-slate-400 hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="flex-1 min-h-0">
+                  <GoogleMapsApp
+                    compact={true}
+                    initialQuery={mapsQuery}
+                    initialMode={mapsMode}
+                    onExpand={onExpandMaps}
+                    onClearInitialQuery={onClearMapsQuery}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="flex-1 flex flex-col bg-[#0F101E] z-30">
                 {/* App Bar */}
@@ -509,6 +549,20 @@ export const DeviceSimulator: React.FC<DeviceSimulatorProps> = ({
                   <span>•</span>
                   <span className="text-rose-400 font-medium">MYRA Active</span>
                 </div>
+
+                {/* Android Google Maps Quick Launch Bar */}
+                <button
+                  onClick={() => handleOpenApp('Google Maps')}
+                  className="mt-3 w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/70 hover:border-cyan-500/50 transition-all active:scale-[0.98] shadow-md"
+                >
+                  <span className="flex items-center gap-2 text-[11px] text-slate-300 font-medium">
+                    <span className="w-5 h-5 rounded-md bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center">
+                      <MapPin className="w-3 h-3 text-white" />
+                    </span>
+                    Search Google Maps...
+                  </span>
+                  <span className="text-[10px] font-mono text-cyan-400 font-semibold">Open</span>
+                </button>
               </div>
 
               {/* App Grid */}

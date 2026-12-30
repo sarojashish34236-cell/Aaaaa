@@ -8,7 +8,8 @@ import {
   Layers, 
   Volume2,
   Mic,
-  Zap
+  Zap,
+  MapPin
 } from 'lucide-react';
 import { PersonalityId, VoiceId } from '../types';
 import { PERSONALITIES } from '../data/personalities';
@@ -21,6 +22,7 @@ interface MyraHeaderProps {
   isSpeaking: boolean;
   onOpenSettings: () => void;
   onOpenBlueprints: () => void;
+  onOpenMaps: () => void;
   onTriggerIncomingCall: () => void;
   onToggleFloatingOrb: () => void;
   isFloatingOrbEnabled: boolean;
@@ -34,6 +36,7 @@ export const MyraHeader: React.FC<MyraHeaderProps> = ({
   isSpeaking,
   onOpenSettings,
   onOpenBlueprints,
+  onOpenMaps,
   onTriggerIncomingCall,
   onToggleFloatingOrb,
   isFloatingOrbEnabled,
@@ -105,6 +108,16 @@ export const MyraHeader: React.FC<MyraHeaderProps> = ({
 
         {/* Right Action Bar */}
         <div className="flex items-center gap-2">
+          {/* Google Maps Explorer Button */}
+          <button
+            onClick={onOpenMaps}
+            title="Open Interactive Google Maps"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition-all duration-200 active:scale-95"
+          >
+            <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Maps</span>
+          </button>
+
           {/* Incoming Call Tester Button */}
           <button
             onClick={onTriggerIncomingCall}

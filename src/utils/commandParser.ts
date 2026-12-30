@@ -270,6 +270,43 @@ export function parseVoiceCommand(
     };
   }
 
+  // 7.8 Google Maps navigation & place search commands
+  const navMatch =
+    clean.match(/(?:navigate to|directions to|route to|way to)\s+(.+)/i) ||
+    clean.match(/(.+?)\s+ka rasta(?:\s+dikhao|\s+batao)?/i);
+  if (navMatch && navMatch[1]?.trim()) {
+    const destination = navMatch[1].trim();
+    return {
+      matched: true,
+      actionType: 'open_app',
+      description: `Google Maps Directions: ${destination}`,
+      payload: { appName: 'Google Maps', mapsMode: 'directions', mapsQuery: destination },
+      feedbackText: {
+        gf: `Google Maps open karke ${destination} ka route set kar diya jaan!`,
+        professional: `Opening Google Maps directions to ${destination}.`,
+        assistant: `Opened Google Maps directions to ${destination}.`,
+      },
+    };
+  }
+
+  const mapSearchMatch =
+    clean.match(/(?:find|search)\s+(.+?)\s+on\s+(?:google\s+)?maps?/i) ||
+    clean.match(/(?:show)\s+(.+?)\s+on\s+(?:google\s+)?maps?/i);
+  if (mapSearchMatch && mapSearchMatch[1]?.trim()) {
+    const query = mapSearchMatch[1].trim();
+    return {
+      matched: true,
+      actionType: 'open_app',
+      description: `Google Maps Search: ${query}`,
+      payload: { appName: 'Google Maps', mapsMode: 'search', mapsQuery: query },
+      feedbackText: {
+        gf: `Google Maps par "${query}" search kar rahi hu baby!`,
+        professional: `Searching Google Maps for ${query}.`,
+        assistant: `Searching Google Maps for ${query}.`,
+      },
+    };
+  }
+
   // 8. Open/Close Apps & Settings
   if (
     clean.includes('mobile setting') ||
@@ -297,6 +334,20 @@ export function parseVoiceCommand(
           gf: 'Mobile device settings open kar di hai jaan! Wi-Fi, Bluetooth, sound, torch aur MYRA controls yahin hain.',
           professional: 'Accessing Android system and mobile device settings.',
           assistant: 'Opened mobile device settings.',
+        },
+      };
+    }
+
+    if (clean.includes('google map') || clean.includes('maps') || clean.includes('map')) {
+      return {
+        matched: true,
+        actionType: 'open_app',
+        description: 'Opened Google Maps',
+        payload: { appName: 'Google Maps', mapsMode: 'search' },
+        feedbackText: {
+          gf: 'Google Maps open kar diya jaan! Kahan jaana hai batao, rasta dikha deti hu!',
+          professional: 'Launching Google Maps.',
+          assistant: 'Opened Google Maps.',
         },
       };
     }

@@ -7,6 +7,7 @@ import { DeviceSimulator } from './components/DeviceSimulator';
 import { FloatingOrbOverlay } from './components/FloatingOrbOverlay';
 import { SettingsModal } from './components/SettingsModal';
 import { AndroidBlueprintModal } from './components/AndroidBlueprintModal';
+import { GoogleMapsApp } from './components/GoogleMapsApp';
 import { MyraAudioEngine } from './utils/audioEngine';
 import { parseVoiceCommand } from './utils/commandParser';
 import { 
@@ -29,7 +30,9 @@ import {
   CheckCircle2,
   Mic,
   MicOff,
-  X
+  X,
+  AlertTriangle,
+  MapPin
 } from 'lucide-react';
 
 export default function App() {
@@ -75,7 +78,22 @@ export default function App() {
   const [isFloatingOrbEnabled, setIsFloatingOrbEnabled] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isBlueprintOpen, setIsBlueprintOpen] = useState<boolean>(false);
+  const [isMapsModalOpen, setIsMapsModalOpen] = useState<boolean>(false);
+  const [mapsQuery, setMapsQuery] = useState<string>('');
+  const [mapsMode, setMapsMode] = useState<'search' | 'directions'>('search');
+  const [isMapsQuotaExceeded, setIsMapsQuotaExceeded] = useState<boolean>(false);
   const [isAccessibilityEnabled, setIsAccessibilityEnabled] = useState<boolean>(true);
+
+  // Listen for Google Maps Platform quota-exceeded events (Case A)
+  useEffect(() => {
+    const handleQuotaExceeded = () => {
+      setIsMapsQuotaExceeded(true);
+    };
+    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    return () => {
+      window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+    };
+  }, []);
 
   // Chat conversation history
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -346,18 +364,32 @@ export default function App() {
     if (!cmd) return;
     const { actionType, payload, description } = cmd;
 
+    if (actionType === 'open_app') {
+      const appName = payload?.appName || 'App';
+      if (appName.toLowerCase().includes('map')) {
+        if (payload?.mapsMode) {
+          setMapsMode(payload.mapsMode);
+        }
+        if (payload?.mapsQuery) {
+          setMapsQuery(payload.mapsQuery);
+        }
+      }
+    }
+
     setDeviceState(prev => {
       const next = { ...prev };
 
       switch (actionType) {
-        case 'open_app':
-          next.openApp = payload?.appName || 'App';
+        case 'open_app': {
+          const appName = payload?.appName || 'App';
+          next.openApp = appName;
           next.recentAccessibilityAction = {
             action: 'open_app',
-            details: `Launched ${payload?.appName || 'App'}`,
+            details: `Launched ${appName}`,
             timestamp: new Date().toLocaleTimeString(),
           };
           break;
+        }
 
         case 'close_app':
           next.openApp = null;
@@ -580,6 +612,40 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#07070B] text-slate-100 flex flex-col selection:bg-rose-500/30 selection:text-rose-200">
       
+      {/* Google Maps Platform Quota Exceeded Banner (Case A) */}
+      {isMapsQuotaExceeded && (
+        <div
+          role="alert"
+          className="sticky top-0 z-50 w-full bg-amber-950/95 border-b border-amber-500/50 text-amber-100 px-4 py-2.5 text-xs backdrop-blur-md shadow-lg"
+        >
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <p className="leading-snug">
+                Google Maps Platform quota reached. If you are the app owner, visit{' '}
+                <a
+                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold text-amber-300 hover:text-amber-200"
+                >
+                  maps developer site
+                </a>{' '}
+                for instructions to update your account.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMapsQuotaExceeded(false)}
+              className="p-1 rounded-md text-amber-300 hover:text-white hover:bg-amber-900/60 shrink-0"
+              aria-label="Dismiss quota notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Header */}
       <MyraHeader
         currentPersonality={currentPersonality}
@@ -589,6 +655,7 @@ export default function App() {
         isSpeaking={isSpeaking}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenBlueprints={() => setIsBlueprintOpen(true)}
+        onOpenMaps={() => setIsMapsModalOpen(true)}
         onTriggerIncomingCall={handleTriggerIncomingCall}
         onToggleFloatingOrb={() => setIsFloatingOrbEnabled(prev => !prev)}
         isFloatingOrbEnabled={isFloatingOrbEnabled}
@@ -726,6 +793,7 @@ export default function App() {
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                 {[
                   { label: '🔦 Torch On', cmd: 'MYRA torch on karo' },
+                  { label: '🗺️ Open Maps', cmd: 'Open Google Maps' },
                   { label: '🔋 Battery Saver On', cmd: 'Turn on battery saver' },
                   { label: '⚡ Low Battery (15%)', cmd: 'Simulate low battery 15 percent' },
                   { label: '📞 Call Ashish', cmd: 'Ashish ko call lagao' },
@@ -779,6 +847,10 @@ export default function App() {
             onToggleAccessibility={() => setIsAccessibilityEnabled(prev => !prev)}
             isFloatingOrbEnabled={isFloatingOrbEnabled}
             onToggleFloatingOrb={() => setIsFloatingOrbEnabled(prev => !prev)}
+            mapsQuery={mapsQuery}
+            mapsMode={mapsMode}
+            onExpandMaps={() => setIsMapsModalOpen(true)}
+            onClearMapsQuery={() => setMapsQuery('')}
           />
         </div>
 
@@ -820,6 +892,44 @@ export default function App() {
         isOpen={isBlueprintOpen}
         onClose={() => setIsBlueprintOpen(false)}
       />
+
+      {/* Full-Screen Interactive Google Maps Modal */}
+      {isMapsModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+          <div className="w-full max-w-5xl h-[85vh] rounded-2xl overflow-hidden border border-slate-700/80 bg-[#0A0B14] shadow-2xl flex flex-col">
+            <div className="px-4 py-3 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center">
+                  <MapPin className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white leading-tight">Google Maps</h3>
+                  <p className="text-[10px] text-slate-400">
+                    Search places, inspect details, and calculate routes
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMapsModalOpen(false)}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                aria-label="Close Google Maps"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <GoogleMapsApp
+                compact={false}
+                initialQuery={mapsQuery}
+                initialMode={mapsMode}
+                onClose={() => setIsMapsModalOpen(false)}
+                onClearInitialQuery={() => setMapsQuery('')}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
